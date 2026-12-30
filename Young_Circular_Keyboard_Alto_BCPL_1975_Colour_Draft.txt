@@ -1,0 +1,180 @@
+YOUNG CIRCULAR KEYBOARD — 1975 XEROX ALTO COLOUR / BCPL
+Design: Roderick J. Young
+Reconstruction date: 31 December 2026
+Historical target: Richard Shoup's experimental colour Alto, circa 1975
+Version 0.1 — UNCOMPILED PORTING DRAFT
+
+PREDECESSOR
+Young_Circular_Keyboard_Alto_BCPL_1973_1974_Draft.txt
+This is a separate 2026 reconstruction. It preserves the earlier 49-entry
+layout and mouse-selection algorithm, translated to the landscape display.
+The new feature is colour; it does not suggest the Young design existed then.
+
+HISTORICAL MILESTONE
+In his 3 February 1978 memo "Color and the Alto", Shoup recalled modifying
+an Alto I roughly three years earlier. His experimental display provided
+640 x 480 at 2 or 4 simultaneous colours, or 320 x 240 at 16 colours,
+using a programmable palette. The standard Alto already had a mouse and
+keyboard. This prototype was eventually converted back to monochrome.
+The 26 June 1975 Alto OS reference manual identifies BCPL as its principal
+implementation language. No particular original Shoup colour routine or
+compiler execution is claimed here.
+
+LANGUAGE AND HARDWARE TIMELINE
+1967: Martin Richards' BCPL.
+1968: NLS mouse, screen and interactive text; MOL940 reconstruction.
+1969–1970: B emerges from BCPL at Bell Labs.
+1972: Main creative period of C, according to Dennis Ritchie.
+1973: Xerox Alto monochrome mouse/bitmap system; Unix kernel in C.
+1974: Initial Alto BCPL environment documented.
+c.1975: Shoup's colour Alto; approx. 2–3 years after C's formative period.
+1977–1979: Further C development for portability; first K&R book in 1978.
+C did not end; BCPL and B did not simply vanish when C emerged.
+Native B or C support on Shoup's modified Alto has not been established.
+BCPL is the documented platform choice; B and C are independent language
+comparison targets rather than presumed installed Alto compilers.
+
+IMPLEMENTATION
+Target mode: 640 x 480, 2 bits per pixel, 4 palette entries.
+Proposed palette 0=black background, 1=white controls and text,
+2=cyan letters/inner ring, 3=yellow numbers/symbols/outer ring.
+These are design choices, not a recovered 1975 palette.
+A tightly packed full frame would require 76,800 bytes (75 KiB), so memory
+allocation, scanline format and coexistence with the OS require verification.
+Coordinate origin: upper left. Centre: (320,240). Inner/outer radii: 105/161.
+Text area: top 60 lines. Ring controls remain fixed; move and resize are
+deferred as in the predecessor. No audio or transparency is claimed.
+All capitalized adapter calls are proposed interfaces, not original Alto APIs.
+ASCII codes represent logical values, not a verified Alto text encoding.
+
+SOURCE DRAFT
+LET Main() BE
+$(
+  LET old = 0
+  LET n = 0
+  LET x = VEC 48
+  LET y = VEC 48
+  LET ch = VEC 48
+  x!0 := 320; y!0 := 135; ch!0 := 65
+  x!1 := 345; y!1 := 138; ch!1 := 66
+  x!2 := 369; y!2 := 147; ch!2 := 67
+  x!3 := 390; y!3 := 161; ch!3 := 68
+  x!4 := 406; y!4 := 180; ch!4 := 69
+  x!5 := 418; y!5 := 203; ch!5 := 70
+  x!6 := 424; y!6 := 227; ch!6 := 71
+  x!7 := 424; y!7 := 253; ch!7 := 72
+  x!8 := 418; y!8 := 277; ch!8 := 73
+  x!9 := 406; y!9 := 300; ch!9 := 74
+  x!10 := 390; y!10 := 319; ch!10 := 75
+  x!11 := 369; y!11 := 333; ch!11 := 76
+  x!12 := 345; y!12 := 342; ch!12 := 77
+  x!13 := 320; y!13 := 345; ch!13 := 78
+  x!14 := 295; y!14 := 342; ch!14 := 79
+  x!15 := 271; y!15 := 333; ch!15 := 80
+  x!16 := 250; y!16 := 319; ch!16 := 81
+  x!17 := 234; y!17 := 300; ch!17 := 82
+  x!18 := 222; y!18 := 277; ch!18 := 83
+  x!19 := 216; y!19 := 253; ch!19 := 84
+  x!20 := 216; y!20 := 227; ch!20 := 85
+  x!21 := 222; y!21 := 203; ch!21 := 86
+  x!22 := 234; y!22 := 180; ch!22 := 87
+  x!23 := 250; y!23 := 161; ch!23 := 88
+  x!24 := 271; y!24 := 147; ch!24 := 89
+  x!25 := 295; y!25 := 138; ch!25 := 90
+  x!26 := 320; y!26 := 79; ch!26 := 48
+  x!27 := 370; y!27 := 87; ch!27 := 49
+  x!28 := 415; y!28 := 110; ch!28 := 50
+  x!29 := 450; y!29 := 145; ch!29 := 51
+  x!30 := 473; y!30 := 190; ch!30 := 52
+  x!31 := 481; y!31 := 240; ch!31 := 53
+  x!32 := 473; y!32 := 290; ch!32 := 54
+  x!33 := 450; y!33 := 335; ch!33 := 55
+  x!34 := 415; y!34 := 370; ch!34 := 56
+  x!35 := 370; y!35 := 393; ch!35 := 57
+  x!36 := 320; y!36 := 401; ch!36 := 46
+  x!37 := 270; y!37 := 393; ch!37 := 44
+  x!38 := 225; y!38 := 370; ch!38 := 63
+  x!39 := 190; y!39 := 335; ch!39 := 33
+  x!40 := 167; y!40 := 290; ch!40 := 43
+  x!41 := 159; y!41 := 240; ch!41 := 45
+  x!42 := 167; y!42 := 190; ch!42 := 42
+  x!43 := 190; y!43 := 145; ch!43 := 47
+  x!44 := 225; y!44 := 110; ch!44 := 58
+  x!45 := 270; y!45 := 87; ch!45 := 59
+  x!46 := 320; y!46 := 240; ch!46 := 13
+  x!47 := 320; y!47 := 275; ch!47 := 32
+  x!48 := 320; y!48 := 205; ch!48 := 8
+  n := 49
+  OPENCOLOUR(640, 480, 2)
+  SETPALETTE(0, 1, 2, 3)
+  RING(320, 240, 105, 2)
+  RING(320, 240, 161, 3)
+  FOR i = 0 TO n-1 DO
+  $(
+    LET pen = 1
+    IF i LS 26 DO pen := 2
+    IF i GE 26 & i LS 46 DO pen := 3
+    DRAWKEY(x!i, y!i, ch!i, pen)
+  $)
+  UNTIL QUITREQUEST() DO
+  $(
+    LET b = MOUSEBUTTON()
+    IF b = 0 DO old := 0
+    IF b NE 0 & old = 0 DO
+    $(
+      LET k = Hit(MOUSEX(), MOUSEY(), n, x, y)
+      IF k GE 0 DO INSERTCHAR(ch!k)
+      old := 1
+    $)
+    WAITINPUT()
+  $)
+  CLOSESCREEN()
+$)
+
+AND Hit(mx, my, n, x, y) = VALOF
+$(
+  FOR i = 0 TO n-1 DO
+  $(
+    LET dx = mx - x!i
+    LET dy = my - y!i
+    IF dx GE -9 & dx LE 9 & dy GE -9 & dy LE 9
+       DO RESULTIS i
+  $)
+  RESULTIS -1
+$)
+
+ADAPTER CONTRACTS
+OPENCOLOUR(w,h,depth): configure the documented colour mode, allocate suitable
+  display storage, reserve text area and initialise display; on failure stop.
+SETPALETTE(p0,p1,p2,p3): bind logical indices to four actual hardware colours;
+  these arguments are logical identifiers, not hardware DAC values.
+RING(cx,cy,r,pen): draw a circular outline with integer raster operations.
+DRAWKEY(x,y,ch,pen): render legible character/label and outline in palette pen;
+  label Return, Space and Backspace compactly within the selectable region.
+MOUSEX/Y: pointer mapped to the new 640 by 480 coordinates.
+MOUSEBUTTON: zero on release, nonzero on selection press.
+INSERTCHAR: edit a local test text buffer (8=backspace, 13=return, 32=space);
+  draw text in palette 1, leave circular layout intact.
+WAITINPUT: poll/yield until next input sample.
+QUITREQUEST: true on explicit exit.
+CLOSESCREEN: restore original mode and display.
+
+VALIDATION STATUS
+Geometry and all 49 centres are checked by a modern script; no BCPL compile,
+original hardware binding, or emulator execution has taken place. This is
+a proposed source-level reconstruction, not a demonstration of actual operation.
+A future test should check colour mapping, each character, mouse release latch,
+text editing, clipping, memory allocation and refresh while typing.
+
+SOURCES
+Richard Shoup, "Color and the Alto", 3 February 1978, Whole Alto World,
+PDF page 34 (historical display specifications):
+https://bitsavers.org/pdf/xerox/alto/Whole_ALTO_World_Newsletter_1977-1980.pdf#page=34
+Xerox, Alto Operating System Reference Manual, 26 June 1975:
+https://bitsavers.org/pdf/xerox/alto/memos_1975/Alto_Operating_System_Reference_Manual_Jun75.pdf
+Xerox, Alto Hardware Manual, August 1976:
+https://bitsavers.org/pdf/xerox/alto/Alto_Hardware_Manual_Aug76.pdf
+Computer History Museum, Alto source archive:
+https://xeroxalto.computerhistory.org/xerox_alto_file_system_archive.html
+Dennis Ritchie, The Development of the C Language (1993):
+https://www.nokia.com/bell-labs/about/dennis-m-ritchie/chist.html
