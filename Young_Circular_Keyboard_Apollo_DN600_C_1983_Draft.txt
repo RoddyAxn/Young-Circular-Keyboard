@@ -1,0 +1,266 @@
+/*
+YOUNG CIRCULAR KEYBOARD - APOLLO DN600 / C
+Design: Roderick J. Young
+Reconstruction date: 31 December 2026
+Historical target: 1983 documented DN600 configuration (introduced 1982)
+Version 0.1 - CORE TESTED ON MODERN HOST; NATIVE PORT INCOMPLETE
+
+PREDECESSOR: 1975 Xerox Alto colour BCPL reconstruction.
+The same 49 selectable entries, integer hit testing and four logical colours
+are retained. Coordinates are doubled around the centre of the 1024-square
+display, leaving sufficient space for text.
+
+THE C LANGUAGE ARC
+1967: Martin Richards creates BCPL.
+1969-70: Ken Thompson develops B; Dennis Ritchie evolves it into C.
+1972: The principal formative year of C at Bell Labs.
+Summer 1973: The Unix kernel is rewritten in C for the DEC PDP-11.
+The ordinary PDP-11 console did not supply this graphical mouse interface.
+c.1975: Richard Shoup's colour Alto demonstrates programmable colour, using
+         a platform for which BCPL is documented; native C is not verified.
+1977-79: Further changes to C and Unix portability; 1978 K&R book.
+1982: The Blit demonstrates a monochrome graphics terminal with mouse
+      and keyboard in the Unix environment. We note rather than reconstruct
+      it because the historical series retains colour once introduced.
+1982-83: Apollo DN600 colour workstation; the 1983 product survey lists a
+         mouse option for the DN600, C and CORE graphics support.
+C remains in use; development did not stop when later languages appeared.
+
+The November 1983 DN600 documentation lists 1024 x 1024 bitmap colour
+graphics, 1 MB main memory, 1 MB display memory, keyboard, optional mouse,
+and the Aegis OS. The period advertisement describes a broad colour palette.
+Our design uses only black, white, cyan and yellow. A 1984 GPR manual also
+documents mouse button events and graphical windows, making it a useful
+near-period porting reference, not evidence that all later calls existed
+unchanged in 1983. Sound, MP3 and adjustable translucency are not assumed.
+This is written in 2026; it is not a recovered program from 1983.
+
+SOURCE AND TESTS
+K&R-style declarations, structs, arrays, integer arithmetic and stdio.
+No C99, C++, modern GUI or floating point is required.
+The HOST_TEST branch is a modern test harness, not an Apollo implementation.
+The native branch requires the adapter functions contracted below.
+Example host test:
+    cc -x c -std=c89 -pedantic -DHOST_TEST this_file.txt -o ycktest
+    ./ycktest
+*/
+
+#define NKEY 49
+#define MAXTEXT 1024
+#define HALF 18
+#define CX 512
+#define CY 512
+#define WIDTH 1024
+#define HEIGHT 1024
+
+struct key { int x, y, ch, pen; };
+static struct key keys[NKEY] = {
+    { 512, 302, 65, 2 },
+    { 562, 308, 66, 2 },
+    { 610, 326, 67, 2 },
+    { 652, 354, 68, 2 },
+    { 684, 392, 69, 2 },
+    { 708, 438, 70, 2 },
+    { 720, 486, 71, 2 },
+    { 720, 538, 72, 2 },
+    { 708, 586, 73, 2 },
+    { 684, 632, 74, 2 },
+    { 652, 670, 75, 2 },
+    { 610, 698, 76, 2 },
+    { 562, 716, 77, 2 },
+    { 512, 722, 78, 2 },
+    { 462, 716, 79, 2 },
+    { 414, 698, 80, 2 },
+    { 372, 670, 81, 2 },
+    { 340, 632, 82, 2 },
+    { 316, 586, 83, 2 },
+    { 304, 538, 84, 2 },
+    { 304, 486, 85, 2 },
+    { 316, 438, 86, 2 },
+    { 340, 392, 87, 2 },
+    { 372, 354, 88, 2 },
+    { 414, 326, 89, 2 },
+    { 462, 308, 90, 2 },
+    { 512, 190, 48, 3 },
+    { 612, 206, 49, 3 },
+    { 702, 252, 50, 3 },
+    { 772, 322, 51, 3 },
+    { 818, 412, 52, 3 },
+    { 834, 512, 53, 3 },
+    { 818, 612, 54, 3 },
+    { 772, 702, 55, 3 },
+    { 702, 772, 56, 3 },
+    { 612, 818, 57, 3 },
+    { 512, 834, 46, 3 },
+    { 412, 818, 44, 3 },
+    { 322, 772, 63, 3 },
+    { 252, 702, 33, 3 },
+    { 206, 612, 43, 3 },
+    { 190, 512, 45, 3 },
+    { 206, 412, 42, 3 },
+    { 252, 322, 47, 3 },
+    { 322, 252, 58, 3 },
+    { 412, 206, 59, 3 },
+    { 512, 512, 13, 1 },
+    { 512, 582, 32, 1 },
+    { 512, 442, 8, 1 }
+};
+
+static char text[MAXTEXT];
+static int length, held;
+
+int hit(x, y)
+int x, y;
+{
+    int i, dx, dy;
+    if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT)
+        return -1;
+    for (i = 0; i < NKEY; i++) {
+        dx = x - keys[i].x;
+        dy = y - keys[i].y;
+        if (dx >= -HALF && dx <= HALF &&
+            dy >= -HALF && dy <= HALF)
+            return i;
+    }
+    return -1;
+}
+
+int insert(ch)
+int ch;
+{
+    if (ch == 8) {
+        if (length == 0) return 0;
+        text[--length] = 0;
+        return 1;
+    }
+    if (length >= MAXTEXT-1) return 0;
+    if (ch == 13) ch = 10;
+    text[length++] = ch;
+    text[length] = 0;
+    return 1;
+}
+
+/* Select once on button-down, require release before another selection. */
+int press(x, y, down)
+int x, y, down;
+{
+    int k;
+    if (!down) { held = 0; return 0; }
+    if (held) return 0;
+    held = 1;
+    k = hit(x, y);
+    if (k < 0) return 0;
+    return insert(keys[k].ch);
+}
+
+#ifdef HOST_TEST
+#include <stdio.h>
+#include <assert.h>
+#include <string.h>
+int main()
+{
+    int i, j, x, y;
+    for (i=0; i<NKEY; i++) {
+        assert(hit(keys[i].x, keys[i].y) == i);
+        assert(keys[i].x-HALF >= 0 && keys[i].x+HALF < WIDTH);
+        assert(keys[i].y-HALF >= 150 && keys[i].y+HALF < HEIGHT);
+        for (j=i+1; j<NKEY; j++)
+            assert(keys[i].x-keys[j].x > 2*HALF ||
+                   keys[j].x-keys[i].x > 2*HALF ||
+                   keys[i].y-keys[j].y > 2*HALF ||
+                   keys[j].y-keys[i].y > 2*HALF);
+        for (x=-HALF; x<=HALF; x++)
+            for (y=-HALF; y<=HALF; y++)
+                assert(hit(keys[i].x+x, keys[i].y+y)==i);
+        length=held=0; text[0]=0;
+        if (keys[i].ch==8) insert('X');
+        assert(press(keys[i].x,keys[i].y,1)==1);
+        assert(press(keys[i].x,keys[i].y,1)==0);
+        press(0,0,0);
+        if (keys[i].ch==8) assert(length==0);
+        else assert(length==1 && text[0]==
+                    (keys[i].ch==13 ? 10 : keys[i].ch));
+    }
+    length=held=0; text[0]=0;
+    assert(press(0,0,1)==0);
+    assert(press(keys[0].x,keys[0].y,1)==0);
+    press(0,0,0);
+    assert(press(keys[0].x,keys[0].y,1)==1);
+    press(0,0,0);
+    assert(press(keys[47].x,keys[47].y,1)==1);
+    press(0,0,0);
+    assert(press(keys[1].x,keys[1].y,1)==1);
+    press(0,0,0);
+    assert(press(keys[48].x,keys[48].y,1)==1);
+    press(0,0,0);
+    assert(press(keys[46].x,keys[46].y,1)==1);
+    assert(strcmp(text,"A \n")==0);
+    length=0; text[0]=0;
+    for (i=0; i<MAXTEXT-1; i++) assert(insert('A')==1);
+    assert(insert('B')==0 && text[MAXTEXT-1]==0);
+    puts("PASS: 49 keys, hitboxes, release latch, text, capacity.");
+    return 0;
+}
+#else
+/* Proposed adapter names, NOT actual Apollo library routine names. */
+extern int open_display(), palette(), ring(), draw_key();
+extern int next_event(), draw_text(), close_display();
+
+int main()
+{
+    int i, x, y, down;
+    if (open_display(WIDTH,HEIGHT) != 0) return 1;
+    palette(0,0,0,0);
+    palette(1,255,255,255);
+    palette(2,0,255,255);
+    palette(3,255,255,0);
+    ring(CX,CY,210,2);
+    ring(CX,CY,322,3);
+    for (i=0; i<NKEY; i++)
+        draw_key(keys[i].x,keys[i].y,keys[i].ch,keys[i].pen);
+    draw_text(text);
+    while (next_event(&x,&y,&down)>0)
+        if (press(x,y,down)) draw_text(text);
+    close_display();
+    return 0;
+}
+#endif
+
+/*
+APOLLO ADAPTER CONTRACT (future native port)
+open_display(w,h): initialise colour drawing surface, return 0 if ready;
+                   preserve or restore desktop state and reserve top 150
+                   lines for text; own surface may be smaller if mapped.
+palette(index,r,g,b): bind logical colors to actual display palette.
+ring(cx,cy,r,pen): rasterize a circle in selected colour.
+draw_key(x,y,ch,pen): draw glyph inside hit area or compact labels RET,
+                      SPC and BS. Keep all locations in design units.
+next_event(&x,&y,&down): wait for button/pointer events; map coordinates;
+                      return positive for events, 0 to exit (e.g. Escape),
+                      negative on failure; report release states.
+draw_text(s): update bounded text pane, wrap/scroll, render LF as newline;
+              do not erase keyboard. This is local text entry, not a
+              verified system-wide keyboard injection mechanism.
+close_display(): release display resources, restore normal desktop.
+Initially retain the earlier fixed layout. Move, resize, navigation,
+actual OS input injection, audio and translucency require later work.
+
+VALIDATION
+Modern C89 host build and self-tests passed for core and buffer logic.
+No 1983 compiler, Apollo GPR/CORE binding, graphical emulator or actual
+DN600 run has been tested. The native branch is intentionally unlinked
+until the adapters are implemented.
+
+REFERENCES
+Dennis M. Ritchie, The Development of the C Language, 1993:
+https://www.nokia.com/bell-labs/about/dennis-m-ritchie/chist.html
+Apollo DN600 period advertisement, Datamation, November 1982:
+https://ftpmirror.your.org/pub/misc/bitsavers/magazines/Datamation/198211.pdf#page=79
+Datapro, Apollo Domain Systems, November 1983 (DN600 mouse option, C,
+CORE graphics, colour display and memory):
+https://bitsavers.org/pdf/datapro/datapro_reports_70s-90s/Apollo/M11-075-10_8311_Apollo_Domain.pdf
+Rob Pike, The Blit: A Multiplexed Graphics Terminal:
+https://citeseerx.ist.psu.edu/document?doi=155337c156e9b8ab5146ccd30e0d131b29158ecc
+Apollo, Programmer's Guide to Domain Graphics Primitives, April 1984:
+https://bitsavers.org/pdf/apollo/003245-01_Programmers_Guide_to_Domain_Graphics_Primitives_Apr84.pdf
+*/
