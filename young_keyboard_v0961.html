@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Young Circular Keyboard v0.9.6.1</title>
+<style>
+body{font:16px Arial,sans-serif;background:#172333;color:white;margin:16px}
+textarea{box-sizing:border-box;width:100%;height:120px;font:20px Arial;padding:10px}
+button{cursor:pointer}
+#board{position:relative;width:520px;height:520px;touch-action:none}
+.key{position:absolute;transform:translate(-50%,-50%);border:1px solid #555;color:#172333;font-weight:bold;padding:0;display:flex;align-items:center;justify-content:center}
+.signature{position:absolute;top:1%;left:5%;width:90%;text-align:center;font-weight:bold;background:linear-gradient(90deg,#cd96ff,#8296ff,#46d2ff,#64ff96,#ffff64,#ffb950,#ff6e6e);-webkit-background-clip:text;color:transparent}
+a{color:#b9d9f5}
+.tools button{margin:5px;padding:8px}
+footer{line-height:1.6;overflow-wrap:anywhere}
+</style>
+
+<style>
+.signature { pointer-events: none !important; }
+.key { z-index: 20; }
+#about { z-index: 2147483647 !important; }
+</style>
+
+<style>
+body { margin: 4px; }
+#board { margin: 0 auto; }
+#editor {
+ position: absolute;
+ left: 50%; top: 50%;
+ transform: translate(-50%,-50%);
+ width: 30%; height: 26%;
+ background: transparent;
+ color: white;
+ border: 1px solid #8296ff;
+ border-radius: 8px;
+ padding: 5px;
+ font-size: 14px;
+ resize: none;
+ z-index: 10;
+}
+.tools { display: none; }
+body.keyboard-hidden .tools { display: block; }
+footer { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<textarea id="editor" placeholder="Type here using the circular keyboard"></textarea>
+<div class="tools">
+<button id="copy">Copy text</button>
+<button id="show">Show keyboard</button>
+<button type="button" style="background:#a8e6b0" onclick="document.getElementById('about').style.display='block'">About</button>
+
+<span id="status"></span>
+</div>
+<div id="board"></div>
+<footer>
+© 2026 Roderick J. Young<br>
+30 December 2026 — v0.9.6.1<br>
+Free to use. Contributions are voluntary.<br>
+<a href="https://x.com/RoderickJYoung">Follow the inventor on X</a><br>
+Optional NZ$0.10 Lightning contribution:<br>
+<span id="address">youngcircularkey@stacked.cash</span>
+<button id="copyaddress">Copy address</button><br>
+Payment receiving test pending.<br>
+MIT software licence. The play is a separate literary work.
+</footer>
+
+<div id="about" role="dialog" aria-label="About Young Circular Keyboard" style="display:none;position:fixed;top:5%;left:5%;right:5%;bottom:5%;z-index:9999;background:#172333;color:white;padding:20px;overflow:auto;border:2px solid #a8e6b0;border-radius:12px">
+<button onclick="document.getElementById('about').style.display='none'">Close</button>
+<h2>Young Circular Keyboard™</h2>
+<p>Roderick J. Young — 30 December 2026</p>
+<p>Version 0.9.6.1 — MIT software licence</p>
+<p>Optional NZ$0.10 Lightning contribution</p>
+<p>youngcircularkey@stacked.cash</p>
+<p>Payment receiving test pending.</p>
+<p><a href="https://x.com/RoderickJYoung">Follow the inventor on X</a></p>
+<pre style="white-space:pre-wrap;font:16px Arial;line-height:1.5">
+MUCH ADO ABOUT A CIRCULAR KEYBOARD
+
+A comedy in five acts, inspired by William Shakespeare,
+Christopher Marlowe and the irreverent New Zealand humour
+of Billy T. James.
+
+Conceived by Roderick J. Young.
+Hamilton, New Zealand, 30 December 2026.
+
+ACT ONE — THE BIRTH OF AN IDEA
+
+Enter Roderick, an inventor, seated before a Raspberry Pi.
+
+RODERICK:
+What ancient curse hath laid these letters straight,
+In rows devised by men of bygone days?
+Why must my fingers wander to and fro,
+When nature makes her finest things in circles?
+The planets turn, the wheels of fortune spin,
+The sun itself presents a rounded face.
+Then why, I ask, should letters stand in ranks,
+Like soldiers waiting for a war?
+
+Enter the Jester.
+
+JESTER:
+Well, mate, probably because nobody thought to ask the keyboard.
+
+RODERICK:
+Then I shall build a keyboard of my own!
+
+JESTER:
+Good on ya. Does it come with batteries?
+
+ACT TWO — THE TEMPTATION OF THE INVENTOR
+
+Enter Mephistopheles, carrying an iPhone.
+
+MEPHISTOPHELES:
+Behold, good Roderick, the knowledge of the world!
+Within this glass lies all humanity.
+The wisdom of the ancients, every book,
+And powers that would make old Faustus weep.
+
+RODERICK:
+And can I send a file from here to there?
+
+MEPHISTOPHELES:
+Ah. That&#x27;s a different subscription.
+
+RODERICK:
+What devilry is this?
+I have constructed something new,
+Yet cannot move it from one place to another!
+
+JESTER:
+That&#x27;s progress, mate. In the old days,
+we just put it in an envelope.
+
+ACT THREE — THE BATTLE OF TERMINUS
+
+Thunder. A Raspberry Pi glows upon the table.
+
+RODERICK:
+Control and X! Release me from this prison!
+Let Nano yield and grant me liberty!
+
+NANO:
+Save modified buffer?
+
+RODERICK:
+Nay!
+
+NANO:
+File name to write?
+
+RODERICK:
+Confound thee!
+
+Outside, a red motorcar backfires.
+
+JESTER:
+Sounds like somebody else&#x27;s software isn&#x27;t working either.
+
+Roderick approaches the window, but the motorcar disappears.
+
+RODERICK:
+Even the evidence escapes me!
+
+ACT FOUR — THE MERCHANT OF GITHUB
+
+Enter a merchant bearing a magnificent ledger.
+
+MERCHANT:
+What price dost thou demand for this invention?
+
+RODERICK:
+Ten cents, voluntarily given.
+Let those who find assistance in my work
+Contribute if they wish, and otherwise
+Enjoy the fruits of human ingenuity.
+
+MERCHANT:
+And how shall they convey this modest sum?
+
+RODERICK:
+By lightning!
+
+Thunder shakes the theatre.
+
+JESTER:
+Ten cents? Better hope the thunder doesn&#x27;t charge a transaction fee.
+
+MERCHANT:
+And where shall thy invention be recorded?
+
+RODERICK:
+Upon GitHub, that great repository,
+Where human knowledge may outlive its maker.
+
+MERCHANT:
+Then upload thy file.
+
+A long silence.
+
+RODERICK:
+It says download failed.
+
+ACT FIVE — THE TRIUMPH OF THE CIRCLE
+
+Roderick stands before the audience.
+
+RODERICK:
+Perhaps the greater lesson lies herein.
+We build machines to serve the human mind,
+Yet make the mind a servant to machines.
+What use is all this computational might,
+If ordinary men must struggle so
+To carry one small thought from here to there?
+Let invention serve humanity,
+Not humanity serve invention.
+Let letters dance in circles.
+Let knowledge travel freely.
+Let technology accommodate the person,
+Rather than demand the person accommodate technology.
+
+JESTER:
+That&#x27;s all very well, Rod. But have you managed
+to upload the bloody thing yet?
+
+RODERICK:
+Not yet.
+
+JESTER:
+Never mind, mate. At least we&#x27;ve got a play out of it.
+
+The curtain falls. Somewhere in Hamilton,
+a red motorcar backfires once more.
+
+FINIS.
+
+Reconstructed from the keyboard development story,
+not transcribed from the original radio broadcast.
+
+</pre>
+<h2>MIT Software Licence</h2>
+<pre style="white-space:pre-wrap">
+MIT License
+
+Copyright (c) 2026 Roderick J. Young
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the &quot;Software&quot;), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom
+the Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall
+be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+</pre>
+</div>
+<script>
+(function(){
+var board=document.getElementById('board');
+var ed=document.getElementById('editor');
+var status=document.getElementById('status');
+var size=Math.min(520,Math.max(240,window.innerWidth-32));
+var upper=false,caps=null,idx=0;
+var colors=['#cd96ff','#8296ff','#46d2ff','#64ff96','#ffff64','#ffb950','#ff6e6e'];
+function copy(text){
+var t=document.createElement('textarea');
+t.value=text;
+t.style.position='fixed';
+t.style.opacity='0';
+document.body.appendChild(t);
+t.select();
+try{status.textContent=document.execCommand('copy')?'Copied':'Select and copy manually';}
+catch(e){status.textContent='Select and copy manually';}
+t.remove();
+}
+document.getElementById('copy').onclick=function(){copy(ed.value);};
+document.getElementById('copyaddress').onclick=function(){copy(document.getElementById('address').textContent);};
+document.getElementById('show').onclick=function(){board.style.display='block';document.body.classList.remove('keyboard-hidden');};
+function press(k){
+if(k==='Caps Lock'){upper=!upper;idx=0;draw();return;}
+var a=ed.selectionStart,b=ed.selectionEnd,v=ed.value;
+if(k==='↑'||k==='↓'){
+var lines=v.split('\n'),before=v.slice(0,a).split('\n');
+var row=before.length-1,col=before[row].length;
+var next=Math.max(0,Math.min(lines.length-1,row+(k==='↑'?-1:1)));
+var p=0;
+for(var j=0;j<next;j++)p+=lines[j].length+1;
+p+=Math.min(col,lines[next].length);
+ed.focus();ed.setSelectionRange(p,p);return;
+}
+if(k==='Back'){if(a===b)a=Math.max(0,a-1);k='';}
+else if(k==='Space')k=' ';
+else if(k==='Return')k='\n';
+else if(upper)k=k.toUpperCase();
+ed.setRangeText(k,a,b,'end');ed.focus();
+}
+function paint(){
+if(caps){
+caps.style.background=upper?colors[idx%colors.length]:'#f4d8a0';
+caps.setAttribute('aria-pressed',String(upper));
+}}
+setInterval(function(){if(upper){idx++;paint();}},500);
+function key(k,x,y,w,h,shape,color,action){
+var b=document.createElement('button');
+b.type='button';b.className='key';
+b.textContent=upper&&/^[a-z]$/.test(k)?k.toUpperCase():k;
+b.style.left=x*100+'%';b.style.top=y*100+'%';
+b.style.width=w*100+'%';b.style.height=h*100+'%';
+b.style.borderRadius=shape==='circle'?'50%':shape==='square'?'0':'999px';
+b.style.background=color;
+b.style.fontSize=Math.max(8,size*h*(shape==='circle'&&/^[a-z]$/.test(k)?0.62:0.40))+'px';
+b.addEventListener('mousedown',function(e){e.preventDefault();});
+b.onclick=action||function(){press(k);};
+if(k==='About'){
+b.style.zIndex='100';
+b.onclick=function(){
+document.getElementById('about').style.display='block';
+};
+}
+
+board.appendChild(b);
+if(k==='Caps Lock')caps=b;
+if(k==='Move'){
+b.style.touchAction='none';
+b.onpointerdown=function(e){
+b.setPointerCapture(e.pointerId);
+var sx=e.clientX,sy=e.clientY;
+var ox=Number(board.dataset.x||0),oy=Number(board.dataset.y||0);
+b.onpointermove=function(ev){
+var x=ox+ev.clientX-sx,y=oy+ev.clientY-sy;
+board.dataset.x=x;board.dataset.y=y;
+board.style.transform='translate('+x+'px,'+y+'px)';
+};
+b.onpointerup=b.onpointercancel=function(){b.onpointermove=null;};
+};
+}}
+function resize(d){
+size=Math.max(180,Math.min(fit(),size+d));draw();
+}
+
+function fit(){
+return Math.max(180,Math.min(520,window.innerWidth-12,window.innerHeight-16));
+}
+size=fit();
+window.addEventListener('resize',function(){
+size=fit();draw();
+});
+function draw(){
+
+board.innerHTML='';board.appendChild(ed);
+board.style.width=size+'px';board.style.height=size+'px';
+var s=document.createElement('div');
+s.className='signature';
+s.style.fontSize=Math.max(8,size*.021)+'px';
+s.textContent='Young Circular Keyboard™ v0.9.6.1 — Roderick J. Young — 30 December 2026';
+board.appendChild(s);
+var letters='abcdefghijklmnopqrstuvwxyz';
+var diam=2*.29*Math.sin(Math.PI/26);
+for(var i=0;i<26;i++){
+var a=2*Math.PI*i/26;
+key(letters[i],.5+.29*Math.sin(a),.5-.29*Math.cos(a),diam,diam,'circle','#ffffff');
+}
+var pos=[0,2.5,5,8,10.5,13,15.5,18,21.5,23.5];
+for(var i=0;i<10;i++){
+var a=2*Math.PI*pos[i]/26;
+var r=(i===1||i===9)?.355:.36;
+key(String(i),.5+r*Math.sin(a),.5-r*Math.cos(a),.065,.065,'square','#b9d9f5');
+}
+['.',',','?','!','@','-','_'].forEach(function(k,i){
+key(k,.5+(i-3)*.085,.075,.065,.065,'circle','#f4d8a0');
+});
+[.15,.85].forEach(function(x){
+key('X',x,.075,.065,.065,'circle','#ff9999',function(){board.style.display='none';document.body.classList.add('keyboard-hidden');});
+});
+[['Smaller',.16,.285,.16],['Larger',.84,.285,.16],['Move',.345,.148,.13],['Move',.83,.86,.13]].forEach(function(c){
+key(c[0],c[1],c[2],c[3],.052,'pill','#a8e6b0',function(){
+if(c[0]==='Smaller')resize(-40);
+if(c[0]==='Larger')resize(40);
+});
+});
+[['↑',.19,.79,.10],['↓',.81,.79,.10],['Caps Lock',.2125,.86,.175],['Return',.375,.86,.13],['Space',.68,.86,.13],['Back',.19,.72,.13],['Back',.655,.148,.13],['Return',.81,.72,.15],['Return',.16,.17,.15],['Return',.84,.17,.15]].forEach(function(c){
+key(c[0],c[1],c[2],c[3],.052,'pill','#f4d8a0');
+});
+
+key('About',.60,.96,.18,.052,'pill','#a8e6b0',function(){
+document.getElementById('about').style.display='block';
+});
+key('Copy',.40,.96,.18,.052,'pill','#a8e6b0',function(){
+copy(ed.value);
+});
+paint();
+}
+draw();
+})();
+</script>
+</body>
+</html>
