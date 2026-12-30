@@ -1,0 +1,209 @@
+REM YOUNG CIRCULAR KEYBOARD - COMMODORE AMIGA 1000 / AMIGABASIC
+REM Design: Roderick J. Young
+REM Reconstruction date: 31 December 2026
+REM Historical target: 1985 Amiga 1000 with AmigaBASIC / Workbench 1.1
+REM Version 0.1 - NATIVE INTERPRETER TEST PENDING
+REM Predecessor: 1983 Apollo DN600 C colour reconstruction.
+REM
+REM HISTORY AND NEW CAPABILITY
+REM BASIC was developed at Dartmouth in 1964 by John Kemeny and Thomas
+REM Kurtz to make programming more accessible. AmigaBASIC was developed
+REM by Microsoft for the Commodore Amiga, documented in its 1985 manual.
+REM The original Amiga 1000 debuted in July 1985; AmigaBASIC is associated
+REM with the 1.1 upgrade rather than assuming it shipped on launch day.
+REM Its Motorola 68000, custom chips and 4-channel stereo sampled audio
+REM add an important element to colour, bitmap graphics and mouse input.
+REM The Paula audio hardware supports 8-bit PCM. The Narrator Device and
+REM translator library can speak English text from AmigaBASIC.
+REM This draft includes a speaking control and a short feedback tone.
+REM Playback of an arbitrary recorded clip (e.g. IFF 8SVX) requires
+REM a separate native audio-device player; no MP3 decoder is assumed.
+REM Adjustable desktop transparency is also deferred.
+REM This is a modern reconstruction, not a program written in 1985.
+REM
+REM A SHORT LOOK BACK
+REM Jacquard's 1801 loom and Hollerith's 1890 census tabulators illustrate
+REM how punched media carried instructions or records long before a
+REM graphical keyboard. We reserve the deeper philosophical history
+REM for the later inflection-point chapter.
+REM
+REM USAGE: LOAD the ASCII listing into AmigaBASIC and RUN.
+REM Workbench disk with narrator.device and translator.library required.
+REM Recommend an expanded A1000 (512 KB or more usable RAM); the screen
+REM alone uses roughly 96,000 bytes of bitmap memory (3 bitplanes).
+REM Initial fixed layout: 49 keys, 3 centre controls, auxiliary SAY,
+REM TONE, CLEAR and QUIT. Local text buffer, maximum 120 characters.
+REM Ret = Return, Sp = Space, Bs = Backspace. ESC also exits.
+REM Geometry was checked using a modern host; execution and audio not tested.
+REM
+DEFINT A-Z
+DIM XX(48), YY(48), CC(48), PP(48)
+FOR I=0 TO 48
+    READ XX(I),YY(I),CC(I),PP(I)
+NEXT I
+SCREEN 1,640,400,3,4
+WINDOW 2,"Young Circular Keyboard",(0,12)-(639,399),1,1
+PALETTE 0,0,0,0
+PALETTE 3,1,1,1
+PALETTE 4,0,1,1
+PALETTE 5,1,1,0
+COLOR 3,0
+CLS
+T$=""
+Held=0
+GOSUB DrawKeys
+GOSUB ShowText
+MainLoop:
+    K$=INKEY$
+    IF K$=CHR$(27) THEN Finish
+    MB=MOUSE(0)
+    IF MB<>0 AND Held=0 THEN
+        MX=MOUSE(3): MY=MOUSE(4)
+        GOSUB SelectKey
+    END IF
+    IF MB<0 THEN Held=1 ELSE Held=0
+    GOTO MainLoop
+
+DrawKeys:
+    CIRCLE (280,205),84,4,,,1
+    CIRCLE (280,205),129,5,,,1
+    FOR I=0 TO 48
+        COLOR PP(I),0
+        L$=CHR$(CC(I))
+        IF CC(I)=13 THEN L$="RET"
+        IF CC(I)=32 THEN L$="SP"
+        IF CC(I)=8 THEN L$="BS"
+        R=1+INT((YY(I)-4)/8)
+        C=1+INT((XX(I)-4*LEN(L$))/8)
+        LOCATE R,C: PRINT L$;
+    NEXT I
+    COLOR 3,0
+    LINE (492,88)-(590,112),3,B
+    LOCATE 13,64:PRINT "SAY";
+    LINE (492,128)-(590,152),3,B
+    LOCATE 18,64:PRINT "TONE";
+    LINE (492,168)-(590,192),3,B
+    LOCATE 23,64:PRINT "CLEAR";
+    LINE (492,208)-(590,232),3,B
+    LOCATE 28,64:PRINT "QUIT";
+    RETURN
+
+SelectKey:
+    IF MX>=492 AND MX<=590 THEN
+        IF MY>=88 AND MY<=112 THEN GOSUB SpeakText:RETURN
+        IF MY>=128 AND MY<=152 THEN SOUND 440,2,40,0:RETURN
+        IF MY>=168 AND MY<=192 THEN T$="":GOSUB ShowText:RETURN
+        IF MY>=208 AND MY<=232 THEN GOTO Finish
+    END IF
+    Hit=-1
+    FOR I=0 TO 48
+        IF ABS(MX-XX(I))<=7 AND ABS(MY-YY(I))<=7 THEN Hit=I
+    NEXT I
+    IF Hit<0 THEN RETURN
+    Ch=CC(Hit)
+    IF Ch=8 THEN
+        IF LEN(T$)>0 THEN T$=LEFT$(T$,LEN(T$)-1)
+    ELSE
+        IF LEN(T$)<120 THEN T$=T$+CHR$(Ch)
+    END IF
+    GOSUB ShowText
+    RETURN
+
+ShowText:
+    LINE (0,0)-(610,63),0,BF
+    COLOR 3,0
+    LOCATE 1,1:PRINT "TEXT:";
+    RR=2:CL=1
+    FOR J=1 TO LEN(T$)
+        A$=MID$(T$,J,1)
+        IF A$=CHR$(13) THEN
+            RR=RR+1:CL=1
+        ELSE
+            IF RR<=7 THEN
+                LOCATE RR,CL:PRINT A$;
+            END IF
+            CL=CL+1
+            IF CL>72 THEN RR=RR+1:CL=1
+        END IF
+    NEXT J
+    RETURN
+
+SpeakText:
+    IF LEN(T$)=0 THEN RETURN
+    S$=""
+    FOR J=1 TO LEN(T$)
+        A$=MID$(T$,J,1)
+        IF A$=CHR$(13) THEN A$=" "
+        S$=S$+A$
+    NEXT J
+    SAY TRANSLATE$(S$)
+    RETURN
+
+Finish:
+    WINDOW CLOSE 2
+    SCREEN CLOSE 1
+    END
+
+DATA 280,121,65,4
+DATA 300,123,66,4
+DATA 319,131,67,4
+DATA 336,142,68,4
+DATA 349,157,69,4
+DATA 358,175,70,4
+DATA 363,195,71,4
+DATA 363,215,72,4
+DATA 358,235,73,4
+DATA 349,253,74,4
+DATA 336,268,75,4
+DATA 319,279,76,4
+DATA 300,287,77,4
+DATA 280,289,78,4
+DATA 260,287,79,4
+DATA 241,279,80,4
+DATA 224,268,81,4
+DATA 211,253,82,4
+DATA 202,235,83,4
+DATA 197,215,84,4
+DATA 197,195,85,4
+DATA 202,175,86,4
+DATA 211,157,87,4
+DATA 224,142,88,4
+DATA 241,131,89,4
+DATA 260,123,90,4
+DATA 280,76,48,5
+DATA 320,83,49,5
+DATA 356,101,50,5
+DATA 384,129,51,5
+DATA 402,165,52,5
+DATA 409,205,53,5
+DATA 402,245,54,5
+DATA 384,281,55,5
+DATA 356,309,56,5
+DATA 320,327,57,5
+DATA 280,334,46,5
+DATA 240,327,44,5
+DATA 204,309,63,5
+DATA 176,281,33,5
+DATA 158,245,43,5
+DATA 151,205,45,5
+DATA 158,165,42,5
+DATA 176,129,47,5
+DATA 204,101,58,5
+DATA 240,83,59,5
+DATA 280,205,13,3
+DATA 280,233,32,3
+DATA 280,177,8,3
+
+REM HISTORICAL REFERENCES
+REM Commodore/Microsoft, Amiga BASIC manual, 1985, reference sections:
+REM SCREEN, WINDOW, MOUSE, PALETTE, CIRCLE, SAY, TRANSLATE$, SOUND.
+REM https://www.valoroso.it/file-share/documenti-manuali/Commodore-Amiga-BASIC.pdf
+REM 1986 Amazing Computing beginner tutorial, 1.1 upgrade:
+REM https://amigaland.com/dataz/press_magazine/Amazing_Computing/PDF_TXT/Amazing_Computing_Vol_01_03_1986_Apr.pdf
+REM Computer Gaming World, September/October 1985 (sampled audio):
+REM https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/magazines/computer_gaming_world/Computer%20Gaming%20World-1985_0910_issue23.pdf
+REM Computer History Museum, Punched Card's Pedigree:
+REM https://www.computerhistory.org/revolution/story/4
+REM Remaining tests: AmigaBASIC interpreter, window-local coordinates,
+REM text placement with default 8x8 font, rapid clicks, audio devices,
+REM sampled clip player, movement, resize, and native text injection.
