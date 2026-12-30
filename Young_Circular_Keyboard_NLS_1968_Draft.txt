@@ -1,0 +1,98 @@
+YOUNG CIRCULAR KEYBOARD — NLS/940 reconstruction, draft 0.1
+Design: Roderick J. Young
+Reconstruction date: 31 December 2026
+Historical target: SDS 940 / NLS, 9 December 1968
+
+STATUS: New MOL940-style design sketch, NOT original 1968 code,
+NOT compiled or tested on the SDS 940. The capitalized adapter
+procedures below are proposed interfaces, not verified NLS function
+names. The display table, bindings and Control Metalanguage (CML)
+integration must be implemented using surviving NLS source.
+
+Algorithm: store the centre and a table of integer offsets for each
+key. The inner ring contains A-Z, the outer ring contains digits and
+punctuation. Return is central. Space, Back and Move are separate
+controls. Draw line-segment rings, then character labels. Sample the
+mouse and initiate actions on button transitions. Holding Move
+translates the origin without modifying the key offsets. The text
+insertion adapter writes to a designated NLS document position.
+
+MOL940-style control skeleton (illustrative):
+
+(youngck) procedure;
+    declare cx=320, cy=240, mx, my, down, old=0;
+    declare dragging=0, ox, oy, k, dirty=1;
+
+    call INITKEYS();
+    (again):
+    if dirty then
+        begin
+            call DRAWKEYBOARD(cx,cy);
+            dirty←0
+        end;
+
+    mx←MOUSEX();
+    my←MOUSEY();
+    down←MOUSEBUTTON();
+
+    if down then
+        begin
+            if old .eq 0 then
+                begin
+                    k←HITKEY(mx-cx,my-cy);
+                    if k .eq 1 then
+                        begin
+                            dragging←1;
+                            ox←mx-cx;
+                            oy←my-cy
+                        end
+                    else
+                        begin
+                            if k .eq 2 then goto done;
+                            if k .ge 3 then call ENTERKEY(k);
+                            dirty←1
+                        end
+                end;
+            if dragging then
+                begin
+                    cx←CLAMPX(mx-ox);
+                    cy←CLAMPY(my-oy);
+                    dirty←1
+                end
+        end
+    else dragging←0;
+
+    old←down;
+    call WAITSAMPLE();
+    goto again;
+
+    (done):
+    call REMOVEKEYBOARD();
+    return
+endp.
+
+Proposed adapter contracts:
+INITKEYS: install precomputed integer positions for two rings.
+DRAWKEYBOARD: construct vector segments and labels, replace previous
+  display list; retain underlying text where the keyboard is absent.
+MOUSEX, MOUSEY, MOUSEBUTTON: read sampled workstation state.
+HITKEY: return 0 outside keys, 1 Move, 2 Close, 3+ text/control keys.
+ENTERKEY: perform text insertion, space, erase or Return through NLS.
+CLAMPX/Y: constrain origin to actual display coordinate limits.
+WAITSAMPLE: yield until a new sample or relevant input event.
+REMOVEKEYBOARD: remove the display list and restore document view.
+
+Historical references:
+R. E. Hay and J. F. Rulifson, MOL940: Preliminary Specification for
+an ALGOL-like Machine-Oriented Language for the SDS 940, March 1968.
+https://ntrs.nasa.gov/citations/19690067522
+https://bitsavers.trailing-edge.com/pdf/sri/arc/rulifson/MOL940_Preliminary_Specification_For_An_Algol-Like_Machine_Oriented_Language_For_The_SDS_940_Mar68.pdf
+
+D. C. Engelbart and W. K. English, A Research Center for Augmenting
+Human Intellect, Fall Joint Computer Conference, 1968.
+https://www.dougengelbart.org/content/view/140/
+
+Next validation: identify actual display-list encoding, mouse input
+table format, document insertion routines, CML linkage and a working
+MOL compiler on a historical software image. A CPU emulator alone
+does not guarantee that SRI's custom display peripherals are emulated.
