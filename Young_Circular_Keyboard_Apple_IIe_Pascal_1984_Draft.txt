@@ -1,0 +1,270 @@
+{ YOUNG CIRCULAR KEYBOARD - APPLE IIe / APPLE PASCAL
+  Design: Roderick J. Young
+  Reconstruction: 31 December 2026
+  Historical target: 1984 Apple IIe with AppleMouse interface card
+  Version 0.1 - source draft; native compiler and hardware tests pending.
+
+  PERSONAL HISTORY - SEVEN WEEKS WITHOUT A COMPUTER
+
+  Roderick Young, born 29 June 1969, recalls Raglan Area School
+  acquiring an Apple computer while he was a schoolboy. Being in a
+  senior role at the school, his father brought the computer home.
+  He gave Rod permission to open the box, saying it was intended
+  for schoolchildren to learn computing and Rod could be the first.
+
+  The family was about to spend seven weeks aboard their boat.
+  They could not take the computer, but Rod took its BASIC manual.
+  He could reason through commands such as:
+
+      10 PRINT "Hello"
+      20 GOTO 10
+
+  He could imagine the loop but could not see it scroll across the
+  screen. Returning to the machine finally gave his reading visible
+  consequences. He also recalls a holiday spent mastering a Casio
+  number-shooting calculator game. The MG-880, launched August 1980,
+  matches the description; the exact calculator variant is unconfirmed.
+
+  Apple IIe was introduced in January 1983, when Rod was thirteen.
+  The exact model and date of the Raglan delivery remain recollections
+  to verify. This account honours Steve Jobs, Steve Wozniak, Apple,
+  New Zealand distributors and educators without claiming Jobs
+  personally sent the Raglan computer.
+
+  Rod subsequently attended Fraser High School for Sixth and Seventh
+  Form. A 1984 publication reports seventeen Apple computers there,
+  acquired through a community fundraising effort. The publication
+  is not evidence of the Raglan delivery or of its precise date.
+
+  THE FIFTH FORM AND NETWORKED CLASSROOMS
+  Rod recalls a teacher challenging his idea that computing meant
+  BASIC alone, introducing him to Pascal in Fifth Form (circa 1985,
+  year approximate). He remembers wishing the school would buy
+  further Apples, but seeing Commodore 64s introduced instead.
+  A shared classroom system could put computing within reach of
+  eight or sixteen students. The exact local arrangement is unknown.
+  A contemporary New Zealand report in Bits & Bytes, issue 3-9,
+  describes 12 Commodore 64s connected by MULTILINK at Awakeri
+  School. C64s each had a 6510 CPU: shared resources did not make
+  them processorless terminals. Rod's memory may refer to shared
+  storage, software or a host rather than one CPU for the whole room.
+
+  BASIC AND PASCAL
+  BASIC (1964) encouraged accessible experimentation. Pascal (1970)
+  grew from the ALGOL tradition and encouraged explicit typing,
+  procedures and structured control flow. It was not descended from
+  BASIC, though students often experienced it as a next step.
+  Apple Pascal was a UCSD Pascal implementation with TurtleGraphics.
+  Apple's optional mouse gave the IIe a pointing interface by 1984.
+  The 280 x 192 high-resolution screen has limited artifact colours.
+  This is a parallel educational branch between our 1983 Apollo C
+  and 1985 AmigaBASIC colour/speech reconstructions, not a claim of
+  a new capability beyond the Amiga.
+
+  ROADS NOT TAKEN
+  FORTRAN, COBOL, LISP, APL, Logo and Forth were meaningful parallel
+  languages. Their omission from the main sequence is a curatorial
+  choice, not a claim they could not support graphics or pointing.
+  The 1983 monochrome Lisa also supported Pascal and mouse graphics.
+
+  AOTEAROA / NEW ZEALAND
+  This story remembers the value of local education and creativity
+  alongside industrial-scale invention. Rod's waka metaphor puts
+  maintaining relationships and collective balance alongside
+  technical progress. It is a personal interpretation inspired by
+  tikanga Maori, not an exhaustive definition of tikanga or a claim
+  about the details of Pacific settlement.
+
+  IMPLEMENTATION NOTES
+  49 positions: A-Z, digits, ten symbols and Return/Space/Backspace.
+  Apple Pascal TURTLEGRAPHICS calls are drawn from its 1980 manual.
+  Real AppleMouse firmware integration is NOT implemented.
+  The coordinate diagnostic below alternates graphical and text
+  modes to exercise the same selection logic before a 6502 mouse
+  bridge is linked. It is not native mouse interaction.
+  No system-wide text injection, speech, transparency or audio.
+  Text stays in the application; this version uses a fixed layout.
+  The geometry was checked on a modern host, not on an Apple IIe.
+}
+
+PROGRAM YOUNGKEY;
+USES TURTLEGRAPHICS;
+CONST NKEY = 49; MAXTEXT = 100;
+TYPE KEYREC = RECORD X,Y,ASCII: INTEGER END;
+VAR K: ARRAY[1..NKEY] OF KEYREC;
+    BUF: ARRAY[1..MAXTEXT] OF CHAR;
+    COUNT,I,PX,PY,H: INTEGER;
+    DONE: BOOLEAN;
+
+PROCEDURE SETKEY(I,X,Y,A: INTEGER);
+BEGIN
+  K[I].X:=X; K[I].Y:=Y; K[I].ASCII:=A
+END;
+
+PROCEDURE INITKEYS;
+BEGIN
+  SETKEY(1,100,141,65);
+  SETKEY(2,113,139,66);
+  SETKEY(3,125,135,67);
+  SETKEY(4,135,128,68);
+  SETKEY(5,144,118,69);
+  SETKEY(6,150,107,70);
+  SETKEY(7,153,94,71);
+  SETKEY(8,153,82,72);
+  SETKEY(9,150,69,73);
+  SETKEY(10,144,58,74);
+  SETKEY(11,135,48,75);
+  SETKEY(12,125,41,76);
+  SETKEY(13,113,37,77);
+  SETKEY(14,100,35,78);
+  SETKEY(15,87,37,79);
+  SETKEY(16,75,41,80);
+  SETKEY(17,65,48,81);
+  SETKEY(18,56,58,82);
+  SETKEY(19,50,69,83);
+  SETKEY(20,47,82,84);
+  SETKEY(21,47,94,85);
+  SETKEY(22,50,107,86);
+  SETKEY(23,56,118,87);
+  SETKEY(24,65,128,88);
+  SETKEY(25,75,135,89);
+  SETKEY(26,87,139,90);
+  SETKEY(27,100,167,48);
+  SETKEY(28,124,163,49);
+  SETKEY(29,146,152,50);
+  SETKEY(30,164,134,51);
+  SETKEY(31,175,112,52);
+  SETKEY(32,179,88,53);
+  SETKEY(33,175,64,54);
+  SETKEY(34,164,42,55);
+  SETKEY(35,146,24,56);
+  SETKEY(36,124,13,57);
+  SETKEY(37,100,9,46);
+  SETKEY(38,76,13,44);
+  SETKEY(39,54,24,63);
+  SETKEY(40,36,42,33);
+  SETKEY(41,25,64,43);
+  SETKEY(42,21,88,45);
+  SETKEY(43,25,112,42);
+  SETKEY(44,36,134,47);
+  SETKEY(45,54,152,58);
+  SETKEY(46,76,163,59);
+  SETKEY(47,100,88,13);
+  SETKEY(48,100,68,32);
+  SETKEY(49,100,108,8)
+END;
+
+PROCEDURE AT(X,Y: INTEGER);
+BEGIN PENCOLOR(NONE); MOVETO(X,Y) END;
+
+PROCEDURE RING(FIRST,LAST: INTEGER; SHADE: SCREENCOLOR);
+VAR J: INTEGER;
+BEGIN
+  AT(K[FIRST].X,K[FIRST].Y);
+  PENCOLOR(SHADE);
+  FOR J:=FIRST+1 TO LAST DO MOVETO(K[J].X,K[J].Y);
+  MOVETO(K[FIRST].X,K[FIRST].Y);
+  PENCOLOR(NONE)
+END;
+
+PROCEDURE DRAW;
+VAR J,X,Y,A,ROW,COL: INTEGER;
+BEGIN
+  FILLSCREEN(BLACK);
+  RING(1,26,GREEN);
+  RING(27,46,BLUE);
+  CHARTYPE(10);
+  FOR J:=1 TO NKEY DO
+  BEGIN
+    X:=K[J].X; Y:=K[J].Y; A:=K[J].ASCII;
+    IF A=13 THEN BEGIN AT(X-10,Y-4); WSTRING('RET') END
+    ELSE IF A=32 THEN BEGIN AT(X-7,Y-4); WSTRING('SP') END
+    ELSE IF A=8 THEN BEGIN AT(X-7,Y-4); WSTRING('BS') END
+    ELSE BEGIN AT(X-3,Y-4); WCHAR(CHR(A)) END
+  END;
+  AT(0,181); WSTRING('YOUNG CIRCULAR KEYBOARD');
+  AT(186,168); WSTRING('TEXT');
+  ROW:=0; COL:=0;
+  FOR J:=1 TO COUNT DO
+  BEGIN
+    IF BUF[J]=CHR(13) THEN BEGIN ROW:=ROW+1; COL:=0 END
+    ELSE
+    BEGIN
+      IF ROW<12 THEN
+      BEGIN AT(186+COL*7,153-ROW*10); WCHAR(BUF[J]) END;
+      COL:=COL+1;
+      IF COL=13 THEN BEGIN COL:=0; ROW:=ROW+1 END
+    END
+  END
+END;
+
+FUNCTION HIT(X,Y: INTEGER): INTEGER;
+VAR J: INTEGER;
+BEGIN
+  HIT:=0;
+  FOR J:=1 TO NKEY DO
+    IF (ABS(X-K[J].X)<=4) AND (ABS(Y-K[J].Y)<=4)
+      THEN HIT:=J
+END;
+
+PROCEDURE SELECTKEY(J: INTEGER);
+VAR A: INTEGER;
+BEGIN
+  IF J<>0 THEN
+  BEGIN
+    A:=K[J].ASCII;
+    IF A=8 THEN BEGIN IF COUNT>0 THEN COUNT:=COUNT-1 END
+    ELSE IF COUNT<MAXTEXT THEN
+    BEGIN COUNT:=COUNT+1; BUF[COUNT]:=CHR(A) END
+  END
+END;
+
+{ FUTURE MOUSE BRIDGE
+  Discover the AppleMouse slot and use its documented INITMOUSE,
+  CLAMPMOUSE, SETMOUSE and READMOUSE routines via a 6502 adapter.
+  Poll button state; activate only on a new press, not every poll.
+  Convert mouse y to TurtleGraphics coordinates (bottom origin).
+  Draw and erase a cursor; call SELECTKEY(HIT(x,y)).
+  No invented Apple Pascal mouse procedure is used in this draft.
+}
+
+BEGIN
+  INITKEYS; COUNT:=0; DONE:=FALSE;
+  INITTURTLE;
+  REPEAT
+    GRAFMODE; DRAW;
+    { Diagnostic only: view graphics before pressing Return. }
+    READLN;
+    TEXTMODE;
+    WRITELN('Click coordinates x y; -1 -1 quits:');
+    READLN(PX,PY);
+    DONE:=(PX<0) OR (PY<0);
+    IF NOT DONE THEN
+    BEGIN H:=HIT(PX,PY); SELECTKEY(H) END
+  UNTIL DONE;
+  TEXTMODE
+END.
+
+{ HISTORICAL REFERENCES
+  Apple Pascal Language Reference Manual (1980), special units,
+  including TURTLEGRAPHICS and its coordinate/colour conventions:
+  https://vintageapple.org/apple_ii/pdf/Apple_Pascal_1980.pdf
+  AppleMouse II User's Manual, Apple Computer:
+  https://retronik.silicium.org/DOCUMENTS/Info/Apple_II/AppleMouse%20II%20Users%20Manual%20with%20additions%20%28Apple%20Computer%201983%29.pdf
+  Washington Apple Pi, September 1984, Apple Mouse review:
+  https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/magazines/washington_apple_journal/washingtonapplepijournal198409.pdf
+  Free Software for Your Apple (1984), New Zealand education account:
+  https://vintageapple.org/apple_ii/pdf/Free_Software_for_your_Apple_1984.pdf
+  New Zealand Bits & Bytes, issue 3-9, Commodore News:
+  https://www.classic-computers.org.nz/bits-and-bytes/downloads/NZ-bits-and-bytes-issue-3-9.pdf
+  Commodore 64 original product brochure (1982):
+  https://s3data.computerhistory.org/brochures/commodore.commodore64.1982.102646264.pdf
+  Casio product history, August 1980:
+  https://www.casio.com/uk/history/1980/
+  Apple IIe release history:
+  https://www.homecomputermuseum.nl/en/collectie/apple/apple-iie/
+
+  NEXT TESTS: Apple Pascal compiler and disk library, graphic mode
+  keyboard wait, text placement and colour artifacts; mouse bridge;
+  optional move/scale controls and integration with other applications.
+}
