@@ -1,0 +1,45 @@
+P.P.S. — To the Next Generation of Inventors
+
+By Roderick J. Young
+Hamilton, New Zealand
+31 December 2026
+
+Reflecting upon the Young Circular Keyboard, I am reminded of an experience from my school days.
+
+One of the first video cameras arrived at our school. My father encouraged the idea that such technology should be placed in the hands of children, allowing them to learn through experimentation.
+
+During a school holiday of approximately three weeks, I was required to prepare a book review. I chose the story of Captain Robert Falcon Scott and his expedition to Antarctica.
+
+Rather than prepare a conventional written presentation, I used the video camera to record the historical photographs in the book and added my own spoken commentary.
+
+When the time came to present our book reviews, other students stood before the classroom reading from their sheets of paper. I wheeled out a large television, pressed play and sat back.
+
+The students were mesmerised by the combination of historical photographs, narration and storytelling.
+
+Without necessarily appreciating it at the time, I was exploring a new human–technology interface.
+
+Decades later, my involvement with analogue-to-digital sound recording, Windows 95, personal computers, Raspberry Pi and, eventually, artificial intelligence has continued that same journey of discovery.
+
+The Young Circular Keyboard is another expression of that curiosity.
+
+At 57 years of age, I am pleased to have produced something that represents a fruit of my accumulated learning. It need not become a great commercial enterprise to have value. Its value may be found in the inspiration it provides to someone else.
+
+To the young people who discover this GitHub repository:
+
+Take it apart. Put it back together. Experiment with the mathematics, geometry, programming languages, transparency and sound. Discover its limitations. Improve upon it. Make something that I have not yet imagined.
+
+You have opportunities today that previous generations could scarcely have conceived. Artificial intelligence, inexpensive computers and open-source software give you extraordinary tools for creative exploration.
+
+Do not simply consume technology. Question it, understand it and participate in its creation.
+
+Just as my father encouraged children to explore a newly arrived video camera, I now offer this collection to another generation.
+
+Perhaps, many years from now, one of you will remember discovering this little circular keyboard and recognise it as one of the beginnings of your own journey.
+
+That would be reward enough.
+
+Roderick J. Young
+On the Feast of Sharaf — Honour
+31 December 2026
+
+A message in a bottle, from one generation of curious minds to the next.
