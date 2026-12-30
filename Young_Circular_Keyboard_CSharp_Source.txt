@@ -1,0 +1,318 @@
+===== Program.cs =====
+// Young Circular Keyboard — Windows/C# milestone 1.0
+// Concept and copyright © 2026 Roderick J. Young, Hamilton, New Zealand.
+// 31 December 2026. Developed with ChatGPT. MIT licence (see LICENSE).
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace YoungCircularKeyboard;
+
+internal record KeySpec(string Label, string Action, double X, double Y, double W, double H);
+
+internal static class Geometry
+{
+    public static IReadOnlyList<KeySpec> Layout()
+    {
+        var keys = new List<KeySpec>();
+        Ring("abcdefghijklmnopqrstuvwxyz", .32, .054);
+        Ring("0123456789.,?!@-_", .44, .077);
+        keys.AddRange(new KeySpec[] {
+            new("Return","return",.5,.5,.21,.09),
+            new("Back","back",.38,.62,.19,.08),
+            new("Space","space",.62,.62,.19,.08),
+            new("Caps","caps",.5,.38,.19,.08)
+        });
+        return keys;
+        void Ring(string sequence, double radius, double size)
+        {
+            for (int i=0; i<sequence.Length; i++)
+            {
+                double angle=2*Math.PI*i/sequence.Length;
+                string s=sequence[i].ToString();
+                keys.Add(new(s,s,.5+radius*Math.Sin(angle),
+                    .5-radius*Math.Cos(angle),size,size));
+            }
+        }
+    }
+
+    public static void SelfTest()
+    {
+        var keys=Layout();
+        if(keys.Count!=47) throw new Exception("Expected 47 keys.");
+        for(int i=0;i<keys.Count;i++)
+        {
+            var a=keys[i];
+            if(a.X-a.W/2<0 || a.X+a.W/2>1 || a.Y-a.H/2<0 || a.Y+a.H/2>1)
+                throw new Exception("Key outside bounding square: "+a.Label);
+            foreach(var b in keys.Take(i))
+                if(Math.Abs(a.X-b.X)<(a.W+b.W)/2 && Math.Abs(a.Y-b.Y)<(a.H+b.H)/2)
+                    throw new Exception("Key overlap: "+a.Label+" / "+b.Label);
+        }
+    }
+}
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        if(args.Contains("--test")) { Geometry.SelfTest(); return 0; }
+        new Application().Run(new KeyboardWindow());
+        return 0;
+    }
+}
+
+internal sealed class KeyboardWindow : Window
+{
+    private readonly TextBox editor = new() {
+        AcceptsReturn=true, TextWrapping=TextWrapping.Wrap,
+        VerticalScrollBarVisibility=ScrollBarVisibility.Auto, MinHeight=80,
+        FontSize=18, Padding=new Thickness(10)
+    };
+    private readonly Canvas wheel = new() { Width=560, Height=560 };
+    private readonly TextBlock status = new() { TextWrapping=TextWrapping.Wrap, Foreground=Brushes.LightGray };
+    private readonly List<(Button Button,KeySpec Key)> keyButtons=new();
+    private bool caps;
+    private object? speech;
+
+    public KeyboardWindow()
+    {
+        Title="Young Circular Keyboard";
+        Width=700; Height=865; MinWidth=420; MinHeight=540;
+        MaxHeight=SystemParameters.WorkArea.Height;
+        WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        WindowStyle=WindowStyle.None; AllowsTransparency=true;
+        Background=Brushes.Transparent; ResizeMode=ResizeMode.CanResizeWithGrip;
+        Topmost=true;
+        var shell=new Border {
+            CornerRadius=new CornerRadius(24), Background=Brush("#192A39"),
+            BorderBrush=Brush("#8299A9"), BorderThickness=new Thickness(1), Padding=new Thickness(12)
+        };
+        Content=shell;
+        var root=new Grid();
+        shell.Child=root;
+        foreach(var length in new[] {GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto})
+            root.RowDefinitions.Add(new RowDefinition{Height=length});
+        var header=new DockPanel{LastChildFill=true, Margin=new Thickness(0,0,0,8)};
+        var close=ButtonFor("×",()=>Close()); close.FontSize=26;
+        AutomationProperties.SetName(close,"Close");
+        DockPanel.SetDock(close,Dock.Right); header.Children.Add(close);
+        var move=ButtonFor("Move",()=>{ if(Mouse.LeftButton==MouseButtonState.Pressed) DragMove(); });
+        move.PreviewMouseLeftButtonDown += (_,e)=>{e.Handled=true; DragMove();};
+        DockPanel.SetDock(move,Dock.Right); header.Children.Add(move);
+        var heading=new TextBlock{Text="Young Circular Keyboard",FontSize=21,FontWeight=FontWeights.SemiBold,
+            Foreground=Brushes.White,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
+        heading.MouseLeftButtonDown+=(_,e)=>{if(e.ButtonState==MouseButtonState.Pressed) DragMove();};
+        header.Children.Add(heading); Put(root,header,0);
+        AutomationProperties.SetName(editor,"Text editor");
+        editor.MaxHeight=140;
+        Put(root,editor,1);
+        var view=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.Both,
+            Margin=new Thickness(0,8,0,8),Child=wheel};
+        Put(root,view,2);
+        wheel.Children.Add(new Ellipse{Width=560,Height=560,Fill=Brush("#253B4B"),Stroke=Brush("#536E80"),StrokeThickness=1});
+        foreach (double radius in new[]{.32,.44})
+        {
+            double d=1120*radius;
+            var circle=new Ellipse{Width=d,Height=d,Stroke=Brush("#668798"),StrokeThickness=1,IsHitTestVisible=false};
+            Canvas.SetLeft(circle,(560-d)/2);Canvas.SetTop(circle,(560-d)/2);wheel.Children.Add(circle);
+        }
+        foreach(var key in Geometry.Layout())
+        {
+            var btn=ButtonFor(key.Label,()=>Press(key.Action));
+            btn.Margin=new Thickness(0);
+            btn.Width=key.W*560;btn.Height=key.H*560;
+            btn.FontSize=key.Label.Length==1?17:15;
+            btn.Padding=new Thickness(0);
+            btn.Background=key.Label.Length==1?Brush("#E0EEF2"):Brush("#A8DFD1");
+            Canvas.SetLeft(btn,(key.X-key.W/2)*560);
+            Canvas.SetTop(btn,(key.Y-key.H/2)*560);
+            wheel.Children.Add(btn);keyButtons.Add((btn,key));
+        }
+        var actions=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Center};
+        actions.Children.Add(ButtonFor("Read aloud",Speak));
+        actions.Children.Add(ButtonFor("Stop audio",StopSpeech));
+        actions.Children.Add(ButtonFor("Copy text",Copy));
+        actions.Children.Add(ButtonFor("Clear",()=>{editor.Clear(); SetStatus("Text cleared.");}));
+        var pin=new CheckBox{Content="Stay on top",Foreground=Brushes.White,IsChecked=true,
+            VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,4,4,4)};
+        pin.Checked+=(_,_)=>Topmost=true;pin.Unchecked+=(_,_)=>Topmost=false;
+        actions.Children.Add(pin); Put(root,actions,3);
+        var bottom=new StackPanel();
+        var opacityRow=new DockPanel();
+        var opacityLabel=new TextBlock{Text="Opacity 100%",Foreground=Brushes.White,
+            Width=125,VerticalAlignment=VerticalAlignment.Center};
+        DockPanel.SetDock(opacityLabel,Dock.Left);opacityRow.Children.Add(opacityLabel);
+        var slider=new Slider{Minimum=.35,Maximum=1,Value=1,TickFrequency=.05,IsSnapToTickEnabled=false,
+            VerticalAlignment=VerticalAlignment.Center};
+        AutomationProperties.SetName(slider,"Window opacity");
+        slider.ValueChanged+=(_,_)=>{Opacity=slider.Value;opacityLabel.Text=$"Opacity {slider.Value:P0}";};
+        opacityRow.Children.Add(slider);bottom.Children.Add(opacityRow);
+        status.Margin=new Thickness(3,5,3,0);
+        bottom.Children.Add(status); Put(root,bottom,4);
+        SetStatus("Type here · read aloud · copy into another application.");
+        Loaded+=(_,_)=>editor.Focus();
+        Closed+=(_,_)=>{try{if(speech is not null)((dynamic)speech).Speak("",3);}catch{}
+            if(speech is not null && Marshal.IsComObject(speech)) Marshal.FinalReleaseComObject(speech);};
+    }
+
+    private static SolidColorBrush Brush(string hex)=>(SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+    private static void Put(Grid g,UIElement e,int row){Grid.SetRow(e,row);g.Children.Add(e);}
+    private static Button ButtonFor(string label, Action action)
+    {
+        var b=new Button{Content=label,FontSize=14,Padding=new Thickness(8,4,8,4),Margin=new Thickness(3),
+            MinHeight=26,Background=Brush("#DAE8EB"),Foreground=Brush("#132A36")};
+        AutomationProperties.SetName(b,label);
+        b.Click+=(_,_)=>action();return b;
+    }
+    private void SetStatus(string message)=>status.Text=message;
+    private void Press(string action)
+    {
+        if(action=="caps")
+        {
+            caps=!caps;
+            foreach(var (button,key) in keyButtons)
+            {
+                if(key.Action=="caps")
+                {
+                    button.Content=caps?"CAPS":"Caps";
+                    button.Background=caps?Brush("#F4CC75"):Brush("#A8DFD1");
+                    AutomationProperties.SetName(button,caps?"Caps on":"Caps off");
+                }
+                else if(key.Label.Length==1)
+                {
+                    string label=caps?key.Label.ToUpperInvariant():key.Label;
+                    button.Content=label;AutomationProperties.SetName(button,label);
+                }
+            }
+            return;
+        }
+        int pos=editor.SelectionStart,len=editor.SelectionLength;
+        if(action=="back")
+        {
+            if(len==0&&pos>0)
+            {
+                // WPF uses UTF-16 indices. Remove a complete preceding text element.
+                int[] starts=StringInfo.ParseCombiningCharacters(editor.Text.Substring(0,pos));
+                int prev=starts[^1];len=pos-prev;pos=prev;
+            }
+            if(len>0){editor.Select(pos,len);editor.SelectedText="";editor.Select(pos,0);}
+        }
+        else
+        {
+            string s=action switch{"return"=>Environment.NewLine,"space"=>" ",_=>caps?action.ToUpperInvariant():action};
+            editor.Select(pos,len);editor.SelectedText=s;editor.Select(pos+s.Length,0);
+        }
+        editor.Focus();
+    }
+    private void Copy()
+    {
+        try { if(editor.Text.Length==0) {SetStatus("Nothing to copy.");return;}
+            Clipboard.SetText(editor.Text);SetStatus("Copied. Paste into your chosen application."); }
+        catch(Exception ex){SetStatus("Clipboard unavailable: "+ex.Message);}
+    }
+    private void Speak()
+    {
+        if(string.IsNullOrWhiteSpace(editor.Text)){SetStatus("Enter text first.");return;}
+        try
+        {
+            speech??=Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice",true)!)!;
+            // SVSFlagsAsync (1) | SVSFPurgeBeforeSpeak (2) | SVSFIsNotXML (16).
+            ((dynamic)speech).Speak(editor.Text,19);
+            SetStatus("Reading with the installed Windows desktop speech voice.");
+        }
+        catch(Exception ex){SetStatus("Speech unavailable: "+ex.Message);}
+    }
+    private void StopSpeech()
+    {
+        try {if(speech is not null)((dynamic)speech).Speak("",3);SetStatus("Audio stopped.");}
+        catch(Exception ex){SetStatus("Could not stop audio: "+ex.Message);}
+    }
+}
+
+
+===== YoungCircularKeyboard.csproj =====
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>YoungCircularKeyboard</AssemblyName>
+  </PropertyGroup>
+</Project>
+
+
+===== Build-Windows.cmd =====
+@echo off
+setlocal
+cd /d "%~dp0"
+where dotnet >nul 2>&1 || (
+  echo Install .NET 10 SDK from https://dotnet.microsoft.com/download/dotnet/10.0
+  pause
+  exit /b 1
+)
+dotnet publish YoungCircularKeyboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+if errorlevel 1 (pause & exit /b 1)
+start "" /wait "publish\YoungCircularKeyboard.exe" --test
+if errorlevel 1 (echo Geometry self-test FAILED. & pause & exit /b 1)
+echo Build and geometry check completed. Open publish\YoungCircularKeyboard.exe
+pause
+
+
+===== LICENSE =====
+MIT License
+
+Copyright (c) 2026 Roderick J. Young
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+===== .github/workflows/windows-csharp.yml =====
+name: Build Windows CSharp prototype
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish
+        shell: pwsh
+        run: dotnet publish YoungCircularKeyboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Geometry test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\publish\YoungCircularKeyboard.exe -ArgumentList '--test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Geometry check failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YoungCircularKeyboard-Windows-x64
+          path: publish/YoungCircularKeyboard.exe
+
