@@ -1,0 +1,294 @@
+// Young Circular Keyboard — Rust milestone 1.0
+// Concept and copyright © 2026 Roderick J. Young, Hamilton, New Zealand.
+// 31 December 2026. Developed with ChatGPT.
+// MIT licence (full terms below).
+//
+// REM — FROM SOCRATES TO THE RASPBERRY PI
+//
+// Socrates explored thought through questions; Plato represented such
+// dialogues in writing; Aristotle systematized deductive reasoning.
+// These are intellectual antecedents, rather than direct ancestors of Rust.
+// In 1801 the Jacquard loom demonstrated the use of punched cards to organize
+// textile patterns. Babbage envisaged cards for his Analytical Engine, and
+// Hollerith used them for the US census of 1890. Electronic computing,
+// keyboards, DOS, Windows 95, and digital audio followed.
+//
+// In the author's recollection, a Southland CD recording project in the
+// Windows 95 era, Cuts Deeper Than a Knife, associated with Maire Hazelmore
+// (recalled spelling), helped shape his interest in digitizing sound.
+// Exact credits and historical priority remain to be checked. The Young
+// Circular Keyboard now brings the spoken word and geometric input together.
+//
+// Rust began as an experimental project around 2006 and became an open
+// Mozilla Research project around 2010. Rust 1.0 arrived on 15 May 2015.
+// Its ownership and borrowing model offers memory safety without requiring
+// a garbage collector. It is distinct from Python, C++ and Apple's Swift.
+//
+// HARDWARE MILESTONE: Raspberry Pi 1 Model B+, 14 July 2014.
+// This revision of the original 2012 Model B retained the BCM2835 processor
+// and 512 MB RAM, with four USB ports, microSD and improved audio circuitry.
+// Rust can target appropriate ARM Linux environments. On a Pi 1, the
+// particular compiler, ARMv6 target, OS and libraries must be compatible.
+// This is a 2026 prototype inspired by that hardware, not a 2014 invention.
+//
+// No audio recordings or third-party packages are included. Speech uses
+// the browser's available voices; the earlier versions and their flaws
+// remain part of the historical record. Future readers are invited to
+// explore the geometric ideas, contribute and discover the Easter eggs.
+//
+// Reading:
+// https://plato.stanford.edu/entries/logic-ancient/
+// https://www.computerhistory.org/storageengine/punched-cards-control-jacquard-loom/
+// https://blog.rust-lang.org/2020/08/18/laying-the-foundation-for-rusts-future/
+// https://blog.rust-lang.org/2015/05/15/Rust-1.0.html
+// https://www.raspberrypi.com/news/introducing-raspberry-pi-model-b-plus/
+// https://doc.rust-lang.org/rustc/platform-support/arm-linux.html
+//
+// Build with a compatible Rust compiler (2018 edition or later):
+//   rustc --edition=2018 -O Young_Circular_Keyboard_Rust.rs -o young-rust
+//   ./young-rust --test
+//   ./young-rust --html young_rust.html
+//   ./young-rust
+// Open the generated HTML in a normal local browser, not a source preview.
+// On Raspberry Pi check the architecture with uname -m before selecting a
+// compiler or cross-compiled executable. This source is dependency-free.
+// Actual Rust compilation and Pi/browser runtime testing remain outstanding.
+//
+// MIT License
+// Permission is hereby granted, free of charge, to any person obtaining
+// a copy of this software and associated documentation files (the "Software"),
+// to deal in the Software without restriction, including without limitation
+// the rights to use, copy, modify, merge, publish, distribute, sublicense,
+// and/or sell copies of the Software, and to permit persons to whom the
+// Software is furnished to do so, subject to the following conditions:
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+// THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+// IN THE SOFTWARE.
+
+use std::f64::consts::PI;
+use std::fs::File;
+use std::io::{self, BufRead, Write};
+
+#[derive(Debug, Clone)]
+struct Key {
+    label: String,
+    action: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+fn polar(radius: f64, angle: f64) -> (f64, f64) {
+    (0.5 + radius * angle.sin(), 0.5 - radius * angle.cos())
+}
+fn spherical(radius: f64, azimuth: f64, colatitude: f64) -> (f64, f64, f64) {
+    (radius * colatitude.sin() * azimuth.sin(),
+     -radius * colatitude.sin() * azimuth.cos(),
+     radius * colatitude.cos())
+}
+fn ring(keys: &mut Vec<Key>, chars: &str, radius: f64, size: f64) {
+    let count = chars.chars().count();
+    for (i, ch) in chars.chars().enumerate() {
+        let (x, y) = polar(radius, 2.0 * PI * i as f64 / count as f64);
+        keys.push(Key { label: ch.to_string(), action: ch.to_string(),
+                        x, y, width: size, height: size });
+    }
+}
+fn layout() -> Vec<Key> {
+    let mut keys = Vec::new();
+    ring(&mut keys, "abcdefghijklmnopqrstuvwxyz", 0.32, 0.054);
+    ring(&mut keys, "0123456789.,?!@-_", 0.44, 0.077);
+    for &(label, action, x, y, width, height) in &[
+        ("Return", "return", 0.5, 0.5, 0.21, 0.09),
+        ("Back", "back", 0.38, 0.62, 0.19, 0.08),
+        ("Space", "space", 0.62, 0.62, 0.19, 0.08),
+        ("Caps", "caps", 0.5, 0.38, 0.19, 0.08),
+    ] {
+        keys.push(Key { label: label.to_string(), action: action.to_string(),
+                         x, y, width, height });
+    }
+    keys
+}
+fn hit(keys: &[Key], x: f64, y: f64) -> Option<&Key> {
+    keys.iter().find(|k| (x-k.x).abs() <= k.width/2.0
+                         && (y-k.y).abs() <= k.height/2.0)
+}
+#[derive(Default)]
+struct Keyboard {
+    text: String,
+    caps: bool,
+}
+impl Keyboard {
+    fn select(&mut self, key: &str) -> bool {
+        match key {
+            "return" => self.text.push('\n'),
+            "space" => self.text.push(' '),
+            "back" => { self.text.pop(); },
+            "caps" => self.caps = !self.caps,
+            s if s.chars().count() == 1 => {
+                if self.caps { self.text.push_str(&s.to_uppercase()); }
+                else { self.text.push_str(s); }
+            },
+            _ => return false,
+        }
+        true
+    }
+}
+fn test() {
+    let keys = layout();
+    assert_eq!(keys.len(), 47);
+    for (i, k) in keys.iter().enumerate() {
+        assert!(k.x-k.width/2.0 >= 0.0 && k.x+k.width/2.0 <= 1.0);
+        assert!(k.y-k.height/2.0 >= 0.0 && k.y+k.height/2.0 <= 1.0);
+        assert_eq!(hit(&keys, k.x, k.y).unwrap().action, k.action);
+        for other in &keys[..i] {
+            assert!((k.x-other.x).abs() >= (k.width+other.width)/2.0
+                 || (k.y-other.y).abs() >= (k.height+other.height)/2.0);
+        }
+    }
+    assert!(hit(&keys, 0.0, 0.0).is_none());
+    let (x,y,z) = spherical(1.0, PI/4.0, PI/3.0);
+    assert!((x*x+y*y+z*z-1.0).abs() < 1e-10);
+    let mut kb=Keyboard::default();
+    for s in &["caps","h","caps","i","space","x","back","return","0"] {
+        assert!(kb.select(s));
+    }
+    assert_eq!(kb.text, "Hi \n0");
+    println!("PASS: 47 keys, frame bounds, overlaps, hit tests, sphere, text editing.");
+}
+
+const PAGE_START: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Young Circular Keyboard — Rust</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16222f;color:#f1f5fa;
+font:16px system-ui,Arial,sans-serif}main{max-width:650px;margin:auto;padding:16px}
+h1{font-size:24px;margin:0 0 6px}p{margin:8px 0;color:#c4ced9}
+label{display:block;margin:12px 0 4px}textarea{display:block;width:100%;
+min-height:110px;font:18px system-ui,Arial,sans-serif;padding:12px;
+border:1px solid #9baabd;border-radius:9px;background:white;color:#142333}
+.board-shell{position:relative;width:100%;padding-bottom:100%;margin:12px 0}
+.board{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;
+background:#263a4d;overflow:hidden}
+.key{position:absolute;transform:translate(-50%,-50%);border-radius:50%;
+border:1px solid #b4c4d4;background:#f6f8fc;color:#16222f;padding:0;
+font-weight:bold;font-size:clamp(9px,2.4vw,16px);cursor:pointer}
+.key.outer{background:#aadef2;border-radius:7px}
+.key.control{background:#ffd28b;border-radius:10px}
+.key:active,.key[aria-pressed="true"]{background:#ffa85c}
+.key:focus-visible,button:focus-visible{outline:2px solid #ffd28b}
+.audio{display:flex;gap:10px;flex-wrap:wrap}.audio button{
+background:#c7e5f2;color:#142333;border:0;padding:10px 16px;border-radius:8px;
+font:inherit}footer{margin-top:14px;font-size:13px;color:#bfd0df}
+</style></head><body><main>
+<h1>Young Circular Keyboard</h1><p>Rust milestone · Roderick J. Young · 31 December 2026</p>
+<label for="text">Your text</label><textarea id="text" aria-label="Your text"></textarea>
+<div class="board-shell"><div class="board" role="group" aria-label="Circular keyboard">
+"#;
+const PAGE_END: &str = r#"</div></div>
+<div class="audio"><button type="button" id="speak">Read aloud</button>
+<button type="button" id="stop">Stop audio</button></div><p id="status" role="status"></p>
+<footer>Concept and copyright © 2026 Roderick J. Young · MIT licence.
+No audio recording is bundled. Text editing is limited to this page.</footer>
+</main><script>
+(function(){
+  var t=document.getElementById('text'), buttons=document.querySelectorAll('.key');
+  var caps=false, status=document.getElementById('status');
+  function press(b) {
+    var a=b.dataset.action;
+    if(a==='caps'){
+      caps=!caps;
+      b.setAttribute('aria-pressed',String(caps));
+      buttons.forEach(function(k){if(/^[a-z]$/.test(k.dataset.action))
+        k.textContent=caps?k.dataset.action.toUpperCase():k.dataset.action;});
+      return;
+    }
+    var start=t.selectionStart,end=t.selectionEnd;
+    if(a==='back'){
+      if(start===end && start>0){
+        var before=Array.from(t.value.slice(0,start));var last=before.pop();
+        start-=last.length;
+      }
+      t.setRangeText('',start,end,'end');
+    }else{
+      t.setRangeText(a==='return'?'\n':a==='space'?' ':caps?a.toUpperCase():a,
+                     start,end,'end');
+    }
+    t.focus();
+  }
+  buttons.forEach(function(b){
+    b.addEventListener('mousedown',function(e){e.preventDefault();});
+    b.addEventListener('click',function(){press(b);});
+  });
+  document.getElementById('speak').onclick=function(){
+    if(!('speechSynthesis' in window)){status.textContent='Speech is unavailable in this browser.';return;}
+    if(!t.value.trim()){status.textContent='Enter some text first.';return;}
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t.value);
+    u.onerror=function(){status.textContent='The selected speech voice could not play.';};
+    window.speechSynthesis.speak(u);
+    status.textContent='Reading aloud.';
+    u.onend=function(){status.textContent='';};
+  };
+  document.getElementById('stop').onclick=function(){
+    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    status.textContent='';
+  };
+})();
+</script></body></html>
+"#;
+fn export_html(path: &str) -> io::Result<()> {
+    let mut out = File::create(path)?;
+    out.write_all(PAGE_START.as_bytes())?;
+    for (i, k) in layout().iter().enumerate() {
+        let class = if i<26 {"key"} else if i<43 {"key outer"} else {"key control"};
+        let pressed = if k.action=="caps" {r#" aria-pressed="false""#} else {""};
+        // Labels and actions originate solely from the fixed layout above.
+        writeln!(out,
+            r#"<button type="button" class="{}" data-action="{}"{} style="left:{:.4}%;top:{:.4}%;width:{:.4}%;height:{:.4}%">{}</button>"#,
+            class,k.action,pressed,k.x*100.0,k.y*100.0,k.width*100.0,k.height*100.0,k.label)?;
+    }
+    out.write_all(PAGE_END.as_bytes())?;
+    println!("Created {}",path);
+    Ok(())
+}
+fn main() -> io::Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("--test") => { test(); return Ok(()); }
+        Some("--html") => return export_html(args.get(2).map(String::as_str).unwrap_or("young_rust.html")),
+        Some(_) => { println!("Use --test, --html [file], or no argument."); return Ok(()); }
+        None => {}
+    }
+    let keys = layout();
+    let mut kb=Keyboard::default();
+    let stdin=io::stdin();
+    let mut lines=stdin.lock().lines();
+    println!("Young Circular Keyboard — Rust");
+    println!("Type a single key, caps, space, back, return, normalized x y, or quit.");
+    loop {
+        print!("> ");
+        io::stdout().flush()?;
+        let command=match lines.next(){Some(line)=>line?,None=>break};
+        let command=command.trim();
+        if command=="quit"{break}
+        let parts:Vec<&str>=command.split_whitespace().collect();
+        if parts.len()==2 {
+            if let (Ok(x),Ok(y))=(parts[0].parse::<f64>(),parts[1].parse::<f64>()) {
+                if let Some(key)=hit(&keys,x,y){kb.select(&key.action);}
+                else {println!("No key at that position.");}
+            }else{println!("Enter two numbers or a key.");}
+        }else if let Some(key)=keys.iter().find(|k|k.action==command){
+            kb.select(&key.action);
+        }else{println!("Unknown key.");}
+        println!("{}",kb.text);
+    }
+    Ok(())
+}
