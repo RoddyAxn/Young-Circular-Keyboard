@@ -1,0 +1,141 @@
+YOUNG CIRCULAR KEYBOARD — XEROX ALTO / BCPL
+Design: Roderick J. Young
+Reconstruction date: 31 December 2026
+Historical hardware target: 1973 Xerox Alto; BCPL environment documented by March 1974
+Version 0.1 — UNCOMPILED PORTING DRAFT
+
+PREDECESSOR
+Young_Circular_Keyboard_NLS_1968_Draft.txt
+The 1968 NLS demonstration established interactive mouse input, text and
+monochrome graphics; the earlier MOL940 draft is a modern reconstruction.
+
+MILESTONE
+The Alto prototype became operational in April 1973. Smalltalk was running
+by June. By March 1974 the initial BCPL operating system, compiler and text
+editor were available. BCPL (Basic Combined Programming Language) was designed
+by Martin Richards; James Curry ported its compiler to PARC's Nova and Alto.
+BCPL influenced B, which in turn influenced C. These are separate languages.
+The monochrome Alto bitmap and mouse are the hardware target here.
+This is not a claim that the Young design existed in 1973 or 1974.
+
+IMPLEMENTATION
+The following original BCPL-style core arranges A-Z and numerals/punctuation
+in concentric rings, with 13=Return, 32=Space and 8=Backspace. Selection uses
+integer bounding boxes and a button-release latch. MOVE, larger/smaller,
+and text-navigation controls are planned; this first draft is deliberately
+fixed in position and scale. Coordinates are reference display units.
+Capitalized adapter routines are proposed interfaces, NOT actual verified Alto
+library calls. Bind them to the original Alto mouse, bitmap, and text buffer
+routines before compiling. No modern graphics libraries are assumed.
+
+SOURCE DRAFT
+LET Main() BE
+$(
+  LET old = 0
+  LET n = 0
+  LET x = VEC 48
+  LET y = VEC 48
+  LET ch = VEC 48
+  x!0 := 256; y!0 := 235; ch!0 := 65
+  x!1 := 281; y!1 := 238; ch!1 := 66
+  x!2 := 305; y!2 := 247; ch!2 := 67
+  x!3 := 326; y!3 := 261; ch!3 := 68
+  x!4 := 342; y!4 := 280; ch!4 := 69
+  x!5 := 354; y!5 := 303; ch!5 := 70
+  x!6 := 360; y!6 := 327; ch!6 := 71
+  x!7 := 360; y!7 := 353; ch!7 := 72
+  x!8 := 354; y!8 := 377; ch!8 := 73
+  x!9 := 342; y!9 := 400; ch!9 := 74
+  x!10 := 326; y!10 := 419; ch!10 := 75
+  x!11 := 305; y!11 := 433; ch!11 := 76
+  x!12 := 281; y!12 := 442; ch!12 := 77
+  x!13 := 256; y!13 := 445; ch!13 := 78
+  x!14 := 231; y!14 := 442; ch!14 := 79
+  x!15 := 207; y!15 := 433; ch!15 := 80
+  x!16 := 186; y!16 := 419; ch!16 := 81
+  x!17 := 170; y!17 := 400; ch!17 := 82
+  x!18 := 158; y!18 := 377; ch!18 := 83
+  x!19 := 152; y!19 := 353; ch!19 := 84
+  x!20 := 152; y!20 := 327; ch!20 := 85
+  x!21 := 158; y!21 := 303; ch!21 := 86
+  x!22 := 170; y!22 := 280; ch!22 := 87
+  x!23 := 186; y!23 := 261; ch!23 := 88
+  x!24 := 207; y!24 := 247; ch!24 := 89
+  x!25 := 231; y!25 := 238; ch!25 := 90
+  x!26 := 256; y!26 := 179; ch!26 := 48
+  x!27 := 306; y!27 := 187; ch!27 := 49
+  x!28 := 351; y!28 := 210; ch!28 := 50
+  x!29 := 386; y!29 := 245; ch!29 := 51
+  x!30 := 409; y!30 := 290; ch!30 := 52
+  x!31 := 417; y!31 := 340; ch!31 := 53
+  x!32 := 409; y!32 := 390; ch!32 := 54
+  x!33 := 386; y!33 := 435; ch!33 := 55
+  x!34 := 351; y!34 := 470; ch!34 := 56
+  x!35 := 306; y!35 := 493; ch!35 := 57
+  x!36 := 256; y!36 := 501; ch!36 := 46
+  x!37 := 206; y!37 := 493; ch!37 := 44
+  x!38 := 161; y!38 := 470; ch!38 := 63
+  x!39 := 126; y!39 := 435; ch!39 := 33
+  x!40 := 103; y!40 := 390; ch!40 := 43
+  x!41 := 95; y!41 := 340; ch!41 := 45
+  x!42 := 103; y!42 := 290; ch!42 := 42
+  x!43 := 126; y!43 := 245; ch!43 := 47
+  x!44 := 161; y!44 := 210; ch!44 := 58
+  x!45 := 206; y!45 := 187; ch!45 := 59
+  x!46 := 256; y!46 := 340; ch!46 := 13
+  x!47 := 256; y!47 := 375; ch!47 := 32
+  x!48 := 256; y!48 := 305; ch!48 := 8
+  n := 49
+  OPENSCREEN()
+  RING(256, 340, 105)
+  RING(256, 340, 161)
+  FOR i = 0 TO n-1 DO DRAWKEY(x!i, y!i, ch!i)
+  UNTIL QUITREQUEST() DO
+  $(
+    LET b = MOUSEBUTTON()
+    IF b = 0 DO old := 0
+    IF b NE 0 & old = 0 DO
+    $(
+      LET k = Hit(MOUSEX(), MOUSEY(), n, x, y)
+      IF k GE 0 DO INSERTCHAR(ch!k)
+      old := 1
+    $)
+    WAITINPUT()
+  $)
+  CLOSESCREEN()
+$)
+
+AND Hit(mx, my, n, x, y) = VALOF
+$(
+  FOR i = 0 TO n-1 DO
+  $(
+    LET dx = mx - x!i
+    LET dy = my - y!i
+    IF dx GE -9 & dx LE 9 & dy GE -9 & dy LE 9
+       DO RESULTIS i
+  $)
+  RESULTIS -1
+$)
+
+ADAPTER CONTRACTS
+OPENSCREEN: reserve a bitmap region and a separate text area.
+RING: draw a circular outline, preferably segment by segment.
+DRAWKEY: draw glyph or control label at supplied coordinates.
+MOUSEX/Y: return pointer coordinates in same reference units.
+MOUSEBUTTON: return zero on release, nonzero on selection press.
+INSERTCHAR: insert character into test text area; handle 8, 13, 32.
+WAITINPUT: yield or poll hardware until next input sample.
+QUITREQUEST: return true on explicit exit.
+CLOSESCREEN: restore prior display state.
+
+The core stores 49 selectable entries and uses only integer arithmetic.
+No audio or colour in this edition. The generic core is not a runnable Alto
+binary; the original BCPL compiler and adapter bindings remain unverified.
+
+REFERENCES
+Computer History Museum, Xerox Alto archive (BCPL and original software):
+https://xeroxalto.computerhistory.org/xerox_alto_file_system_archive.html
+Computer History Museum, Mesa History Collection (1973/1974 chronology):
+https://softwarepreservation.computerhistory.org/mesa/
+Dennis Ritchie, The Development of the C Language:
+https://www.nokia.com/bell-labs/about/dennis-m-ritchie/chist.html
