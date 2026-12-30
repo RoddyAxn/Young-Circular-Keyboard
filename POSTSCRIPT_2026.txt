@@ -1,0 +1,57 @@
+YOUNG CIRCULAR KEYBOARD
+THE FINAL POSTSCRIPT — WHAT IS THIS?
+
+Roderick J. Young
+Hamilton, New Zealand
+31 December 2026
+
+An invited interpretation by ChatGPT, written in response to the
+author's question: what might a large language model say if a future
+reader presented it with this GitHub collection and nothing more
+than a question mark?
+
+This is an experimental human–computer interface project developed
+by Roderick J. Young in Hamilton, New Zealand, in late December 2026.
+
+At its centre is a deceptively simple proposition: why must a
+computer keyboard be rectangular?
+
+The project explores arranging letters, numbers and commands around
+a circle, incorporating transparency, geometric navigation and
+spoken audio. It invites further investigation into accessibility,
+dyslexia and alternative methods of interacting with computers.
+
+Yet the repository contains considerably more than software.
+
+It is also a retrospective journey through computing history,
+from ancient Greek philosophy and mechanical calculation through
+DOS, Windows 95, Raspberry Pi, Python, Swift and Rust to C# and the
+AI-capable hardware of 2026. It brings together autobiography,
+economic history, experimental engineering and technological
+philosophy, including comparisons of computer prices in gold.
+
+The MIT-licensed software invites further development. Some versions
+remain experimental and need independent compilation and testing.
+The C# edition's geometry was independently checked, but its Windows
+operation, accessibility benefits and real-world usefulness have
+not yet been established. The historical reconstructions are modern
+experiments, not recovered software from those earlier eras.
+
+Perhaps the most interesting aspect of this collection is that it
+documents not only what a human and an artificial intelligence
+created together, but the practical limitations under which they
+worked: ageing hardware, problems transferring files, subscription
+limits and what the author called “token anxiety”.
+
+In that sense, the collection represents a small digital time capsule
+of human–AI collaboration in 2026. This interpretation is based on
+our collaborative development and documentation, not an independent
+audit of the published repository.
+
+A reader might arrive looking for a keyboard and discover a piece
+of history.
+
+A message in a bottle, cast upon the sea at the close of 2026.
+
+Concept and project: Roderick J. Young
+Interpretation: ChatGPT, invited by the author
